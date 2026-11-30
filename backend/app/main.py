@@ -13,6 +13,13 @@ async def lifespan(app: FastAPI):
     uploads_dir = os.path.join(os.path.dirname(__file__), "uploads")
     os.makedirs(uploads_dir, exist_ok=True)
     
+    # Auto-migrate and ensure all columns exist
+    try:
+        from app.core.init_db import init_database
+        await init_database()
+    except Exception as db_init_err:
+        print(f"[*] DB init notice: {db_init_err}")
+
     # Start DataVow rights worker in background
     import asyncio
     from app.services.rights_worker import run_worker_loop
