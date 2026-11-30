@@ -54,6 +54,12 @@ export default function OnboardingModal({ isOpen, onClose, onFinish, onSwitchToS
   const [authError, setAuthError] = useState('');
   const [resendNotice, setResendNotice] = useState('');
 
+  // DataVow Privacy choices (unticked by default)
+  const [isAdult, setIsAdult] = useState(true);
+  const [consentDiscover, setConsentDiscover] = useState(false);
+  const [consentPawAi, setConsentPawAi] = useState(false);
+  const [consentUpdates, setConsentUpdates] = useState(false);
+
   // Pet state
   const [species, setSpecies] = useState('dog');
   const [petGender, setPetGender] = useState('male');
@@ -234,6 +240,10 @@ export default function OnboardingModal({ isOpen, onClose, onFinish, onSwitchToS
   // Email OTP Verification
   const handleVerifyOtp = async (e) => {
     e?.preventDefault();
+    if (!isAdult) {
+      setAuthError("Under India's DPDP Act, users under 18 require verifiable parental consent.");
+      return;
+    }
     const code = otpDigits.join('').trim();
     if (code.length < 6) {
       setAuthError('Please enter all 6 digits of the verification code.');
@@ -242,7 +252,12 @@ export default function OnboardingModal({ isOpen, onClose, onFinish, onSwitchToS
     setIsAuthLoading(true);
     setAuthError('');
     try {
-      await authApi.verifyOtp(authEmail.trim(), code);
+      await authApi.verifyOtp(authEmail.trim(), code, {
+        is_adult: isAdult,
+        discover: consentDiscover,
+        paw_ai: consentPawAi,
+        updates: consentUpdates
+      });
       if (parentName) {
         try {
           await authApi.updateMe({ full_name: parentName, city: selectedCity || undefined });
@@ -749,6 +764,54 @@ export default function OnboardingModal({ isOpen, onClose, onFinish, onSwitchToS
                         >
                           Resend code
                         </button>
+                      </div>
+
+                      {/* DataVow DPDP Act Privacy Choices */}
+                      <div className="w-full p-3 rounded-xl bg-surface-container-lowest border border-outline-variant/30 text-left flex flex-col gap-2 mt-1">
+                        <div className="flex items-center justify-between pb-1 border-b border-outline-variant/20">
+                          <span className="text-[11px] font-bold text-on-surface">Privacy &amp; Data Choices</span>
+                          <span className="text-[10px] text-primary font-semibold">DataVow Protection</span>
+                        </div>
+
+                        <label className="flex items-start gap-2 text-xs text-on-surface cursor-pointer">
+                          <input
+                            type="checkbox"
+                            checked={isAdult}
+                            onChange={(e) => setIsAdult(e.target.checked)}
+                            className="mt-0.5 accent-primary cursor-pointer"
+                          />
+                          <span>I confirm I am 18 years or older (DPDP Act)</span>
+                        </label>
+
+                        <label className="flex items-start gap-2 text-xs text-on-surface cursor-pointer">
+                          <input
+                            type="checkbox"
+                            checked={consentDiscover}
+                            onChange={(e) => setConsentDiscover(e.target.checked)}
+                            className="mt-0.5 accent-primary cursor-pointer"
+                          />
+                          <span>Show me in Discover &amp; Radar (Location)</span>
+                        </label>
+
+                        <label className="flex items-start gap-2 text-xs text-on-surface cursor-pointer">
+                          <input
+                            type="checkbox"
+                            checked={consentPawAi}
+                            onChange={(e) => setConsentPawAi(e.target.checked)}
+                            className="mt-0.5 accent-primary cursor-pointer"
+                          />
+                          <span>Paw AI reads vet documents &amp; prescriptions (Health records)</span>
+                        </label>
+
+                        <label className="flex items-start gap-2 text-xs text-on-surface cursor-pointer">
+                          <input
+                            type="checkbox"
+                            checked={consentUpdates}
+                            onChange={(e) => setConsentUpdates(e.target.checked)}
+                            className="mt-0.5 accent-primary cursor-pointer"
+                          />
+                          <span>Product updates &amp; announcements</span>
+                        </label>
                       </div>
 
                       <button

@@ -74,6 +74,29 @@ async def verify_otp_endpoint(payload: VerifyOTPRequest, db: AsyncSession = Depe
         await db.commit()
         await db.refresh(profile)
 
+    # DataVow Consent & Activity Hook
+    if settings.DATAVOW_KEY:
+        try:
+            from app.services import hawpulse_datavow as hp
+            dv = hp.connect()
+            if not profile.datavow_ref:
+                out = hp.on_signup(
+                    dv,
+                    profile.id,
+                    is_adult=payload.is_adult,
+                    choices={
+                        hp.Purpose.LOCATION_DISCOVER: payload.discover,
+                        hp.Purpose.PAW_AI_DOCUMENTS: payload.paw_ai,
+                        hp.Purpose.PRODUCT_UPDATES: payload.updates
+                    }
+                )
+                profile.datavow_ref = out.get("subjectRef")
+                await db.commit()
+            else:
+                hp.on_sign_in(dv, profile.datavow_ref)
+        except Exception as dv_err:
+            print(f"[DataVow] Auth hook notice: {dv_err}")
+
     # Issue JWT token
     token = create_access_token({"sub": str(profile.id), "email": profile.email})
 

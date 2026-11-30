@@ -12,7 +12,14 @@ async def lifespan(app: FastAPI):
     print(f"[*] Starting {settings.PROJECT_NAME} v{settings.VERSION} [{settings.ENVIRONMENT}]")
     uploads_dir = os.path.join(os.path.dirname(__file__), "uploads")
     os.makedirs(uploads_dir, exist_ok=True)
+    
+    # Start DataVow rights worker in background
+    import asyncio
+    from app.services.rights_worker import run_worker_loop
+    worker_task = asyncio.create_task(run_worker_loop())
+    
     yield
+    worker_task.cancel()
     print(f"[*] Shutting down {settings.PROJECT_NAME}")
 
 app = FastAPI(

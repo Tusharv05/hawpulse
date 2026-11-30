@@ -26,7 +26,8 @@ async def init_database():
             "partner_hobbies VARCHAR",
             "partner_vibe VARCHAR",
             "avatar_url VARCHAR",
-            "partner_avatar_url VARCHAR"
+            "partner_avatar_url VARCHAR",
+            "datavow_ref VARCHAR"
         ]:
             col_name = col_def.split()[0]
             await conn.execute(text(f"ALTER TABLE profiles ADD COLUMN IF NOT EXISTS {col_def};"))

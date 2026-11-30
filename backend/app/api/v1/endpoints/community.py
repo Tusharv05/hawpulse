@@ -13,6 +13,7 @@ except ImportError:
     to_shape = lambda geom: None
 from shapely.geometry import Point
 
+from app.core.config import settings
 from app.core.database import get_db
 from app.core.security import get_current_user_id, get_current_user_id_optional
 from app.models.profile import Profile
@@ -209,6 +210,16 @@ async def discover_community_pets(
 
     discover_list = []
     for pet, prof, dist_km in items_with_dist:
+        # DataVow Purpose Check: may_share_location(dv, prof.id) -> Shows them only on True
+        if settings.DATAVOW_KEY:
+            try:
+                from app.services import hawpulse_datavow as hp
+                dv = hp.connect()
+                if not hp.may_share_location(dv, prof.id):
+                    continue
+            except Exception:
+                continue
+
         age_str = format_pet_age(pet.birth_date)
 
         # Image selection: if missing or default placeholder, use vibrant photo

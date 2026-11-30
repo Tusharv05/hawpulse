@@ -1,3 +1,4 @@
+
 # 🐾 HawPulse
 
 > **Your Pet’s Whole World, in One Circle.**  
@@ -171,3 +172,4 @@ Distributed under the MIT License. See `LICENSE` for more information.
   Crafted with care for every wag, purr, and healthy heartbeat. 🐾<br/>
   <b>HawPulse Team</b> &bull; <a href="https://www.instagram.com/hawpulse">Instagram @hawpulse</a>
 </p>
+

@@ -7,6 +7,7 @@ from fastapi import APIRouter, Depends, HTTPException, UploadFile, File, Form, s
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select
 
+from app.core.config import settings
 from app.core.database import get_db
 from app.core.security import get_current_user_id
 from app.models.pet import Pet
@@ -87,6 +88,24 @@ async def upload_prescription_slip(
     pet = result.scalar_one_or_none()
     if not pet:
         raise HTTPException(status_code=404, detail="Pet not found")
+
+    # DataVow Purpose Check: may_send_to_paw_ai(dv, user_id)
+    if settings.DATAVOW_KEY:
+        try:
+            from app.services import hawpulse_datavow as hp
+            dv = hp.connect()
+            if not hp.may_send_to_paw_ai(dv, user_id):
+                raise HTTPException(
+                    status_code=status.HTTP_403_FORBIDDEN,
+                    detail="Turn on Paw AI in Privacy settings to use this."
+                )
+        except HTTPException:
+            raise
+        except Exception:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Turn on Paw AI in Privacy settings to use this."
+            )
 
     file_bytes = await file.read()
     doc_url = await storage_service.save_uploaded_file(file_bytes, file.filename)
@@ -254,6 +273,24 @@ async def upload_vaccine_card(
     pet = result.scalar_one_or_none()
     if not pet:
         raise HTTPException(status_code=404, detail="Pet not found")
+
+    # DataVow Purpose Check: may_send_to_paw_ai(dv, user_id)
+    if settings.DATAVOW_KEY:
+        try:
+            from app.services import hawpulse_datavow as hp
+            dv = hp.connect()
+            if not hp.may_send_to_paw_ai(dv, user_id):
+                raise HTTPException(
+                    status_code=status.HTTP_403_FORBIDDEN,
+                    detail="Turn on Paw AI in Privacy settings to use this."
+                )
+        except HTTPException:
+            raise
+        except Exception:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Turn on Paw AI in Privacy settings to use this."
+            )
 
     file_bytes = await file.read()
     doc_url = await storage_service.save_uploaded_file(file_bytes, file.filename)

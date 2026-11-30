@@ -61,6 +61,12 @@ class Settings(BaseSettings):
     # Real-Time Weather API (WeatherAPI.com)
     WEATHER_API_KEY: str = "d47d0bdda08c4acf9a3100404261309"
 
+    # DataVow Privacy & Consent Platform (Aegis Datastra)
+    DATAVOW_KEY: str = ""
+    DATAVOW_API: str = "https://api.datavow.aegisdatastra.com"
+    DATAVOW_WHSEC: str = ""
+    PAW_AI_COUNTRY: str = "IN"
+
     # CORS
     CORS_ORIGINS: List[str] = [
         "http://localhost:5173",

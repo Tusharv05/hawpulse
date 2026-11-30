@@ -42,15 +42,27 @@ wheels/
 htmlcov/
 .mypy_cache/
 .ruff_cache/
+scratch*
+openapi.json
+desktop.ini
 
 # Node & Frontend
 node_modules/
+dist/
+frontend/dist/
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
 .pnpm-debug.log*
 dist-ssr/
 *.local
+
+# Scratch and test mockups
+testprescriptions/
+stitch_pawcircle_web_platform/
+scratch_fonts/
+streamlit_app/
+frontend/public/Gemini_Generated*
 
 # IDE & OS
 .vscode/

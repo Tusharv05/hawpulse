@@ -119,10 +119,17 @@ export const authApi = {
   },
 
   // Step 2: Verify OTP code
-  verifyOtp: async (email, otp) => {
+  verifyOtp: async (email, otp, options = {}) => {
     const res = await request('/auth/verify-otp', {
       method: 'POST',
-      body: JSON.stringify({ email, otp }),
+      body: JSON.stringify({
+        email,
+        otp,
+        is_adult: options.is_adult !== undefined ? options.is_adult : true,
+        discover: options.discover !== undefined ? options.discover : false,
+        paw_ai: options.paw_ai !== undefined ? options.paw_ai : false,
+        updates: options.updates !== undefined ? options.updates : false
+      }),
     });
     if (res?.access_token) {
       setAuthToken(res.access_token);
@@ -697,6 +704,24 @@ export const weatherApi = {
   }
 };
 
+export const privacyApi = {
+  getNotice: () => request('/privacy/notice'),
+  getSettings: () => request('/privacy/settings'),
+  updateSetting: (purpose, on) => request('/privacy/settings', {
+    method: 'POST',
+    body: JSON.stringify({ purpose, on }),
+  }),
+  requestExport: (details) => request('/privacy/export', {
+    method: 'POST',
+    body: JSON.stringify({ details }),
+  }),
+  requestErasure: (details) => request('/privacy/erase', {
+    method: 'POST',
+    body: JSON.stringify({ details }),
+  }),
+  getRequests: () => request('/privacy/requests'),
+};
+
 export default {
   auth: authApi,
   pets: petsApi,
@@ -706,5 +731,6 @@ export default {
   community: communityApi,
   calendar: calendarApi,
   weather: weatherApi,
+  privacy: privacyApi,
 };
 

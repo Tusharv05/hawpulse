@@ -17,6 +17,10 @@ class RequestOTPResponse(BaseModel):
 class VerifyOTPRequest(BaseModel):
     email: EmailStr
     otp: str
+    is_adult: bool = True
+    discover: bool = False
+    paw_ai: bool = False
+    updates: bool = False
 
 class GoogleAuthRequest(BaseModel):
     id_token: Optional[str] = None

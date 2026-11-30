@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import {
   authApi,
   petsApi,
+  privacyApi,
   getStoredUser,
   setStoredUser,
   getStoredActivePet,
@@ -127,6 +128,66 @@ export default function ProfileSettings({ setActiveTab, onOpenOnboarding }) {
   const showToast = (message, type = 'success') => {
     setToastNotice({ message, type });
     setTimeout(() => setToastNotice(null), 3500);
+  };
+
+  // DataVow Privacy & Consent state
+  const [datavowPurposes, setDatavowPurposes] = useState({
+    LOCATION_DISCOVER: true,
+    PAW_AI_DOCUMENTS: true,
+    PRODUCT_UPDATES: false,
+    CO_PARENT_SHARING: true
+  });
+  const [datavowSubjectRef, setDatavowSubjectRef] = useState('');
+  const [rightsRequests, setRightsRequests] = useState([]);
+
+  useEffect(() => {
+    if (activeProfileTab === 'settings') {
+      privacyApi.getSettings().then(res => {
+        if (res?.purposes) setDatavowPurposes(res.purposes);
+        if (res?.subjectRef) setDatavowSubjectRef(res.subjectRef);
+      }).catch(() => {});
+      privacyApi.getRequests().then(reqs => {
+        if (Array.isArray(reqs)) setRightsRequests(reqs);
+      }).catch(() => {});
+    }
+  }, [activeProfileTab]);
+
+  const handleToggleDatavow = async (purposeKey) => {
+    const currentVal = !!datavowPurposes[purposeKey];
+    const newVal = !currentVal;
+    setDatavowPurposes(prev => ({ ...prev, [purposeKey]: newVal }));
+    try {
+      await privacyApi.updateSetting(purposeKey, newVal);
+      showToast(newVal ? `Granted: ${purposeKey}` : `Revoked: ${purposeKey}`);
+    } catch {
+      setDatavowPurposes(prev => ({ ...prev, [purposeKey]: currentVal }));
+      showToast('Could not update privacy setting', 'error');
+    }
+  };
+
+  const handleRequestExport = async () => {
+    try {
+      await privacyApi.requestExport('User requested data archive');
+      showToast('Data export requested. Preparation underway.');
+      const reqs = await privacyApi.getRequests();
+      if (Array.isArray(reqs)) setRightsRequests(reqs);
+    } catch (e) {
+      showToast('Failed to request export: ' + e.message, 'error');
+    }
+  };
+
+  const handleRequestErasure = async () => {
+    if (!window.confirm('Are you sure you want to request permanent erasure of your account and all data under DPDP Act? This action cannot be undone.')) {
+      return;
+    }
+    try {
+      await privacyApi.requestErasure('User requested permanent erasure');
+      showToast('Account erasure requested. DataVow will process deletion.');
+      const reqs = await privacyApi.getRequests();
+      if (Array.isArray(reqs)) setRightsRequests(reqs);
+    } catch (e) {
+      showToast('Failed to request erasure: ' + e.message, 'error');
+    }
   };
 
   useEffect(() => {
@@ -1584,6 +1645,104 @@ export default function ProfileSettings({ setActiveTab, onOpenOnboarding }) {
                 </button>
               </div>
             ))}
+          </div>
+
+          {/* DataVow DPDP Act Consent Switches */}
+          <div className="flex flex-col gap-4 pt-4 border-t border-outline-variant/20">
+            <div className="flex items-center justify-between">
+              <div>
+                <span className="text-xs font-bold text-outline uppercase tracking-wider block">DataVow Consent Controls</span>
+                <span className="text-[11px] text-on-surface-variant">Changes take effect immediately across all systems.</span>
+              </div>
+              {datavowSubjectRef && (
+                <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-surface-container text-outline">
+                  Ref: {datavowSubjectRef.slice(0, 10)}...
+                </span>
+              )}
+            </div>
+
+            {[
+              { key: 'LOCATION_DISCOVER', title: 'Show me in Discover & Radar', desc: 'Permits HawPulse to include your profile in local pack walks, radius search, and community decks.' },
+              { key: 'PAW_AI_DOCUMENTS', title: 'Paw AI reads vet documents', desc: 'Permits multimodal vision analysis of prescription slips, clinical records, and vaccine booklets.' },
+              { key: 'PRODUCT_UPDATES', title: 'Product & community updates', desc: 'Permits receiving occasional product announcements and feature release notifications.' },
+              { key: 'CO_PARENT_SHARING', title: 'Co-parent household sharing', desc: 'Permits sharing pet profiles, daily care logs, and medical history with household partners.' }
+            ].map(item => (
+              <div key={item.key} className="flex items-center justify-between p-4 rounded-xl bg-surface-container-low border border-outline-variant/20">
+                <div className="flex flex-col pr-4">
+                  <span className="font-headline-sm text-sm font-bold text-on-surface">{item.title}</span>
+                  <span className="text-xs text-on-surface-variant mt-0.5">{item.desc}</span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => handleToggleDatavow(item.key)}
+                  className={`w-12 h-6 rounded-full transition-colors relative cursor-pointer shrink-0 ${
+                    datavowPurposes[item.key] ? 'bg-primary' : 'bg-surface-variant'
+                  }`}
+                >
+                  <span className={`w-5 h-5 rounded-full bg-white absolute top-0.5 transition-transform ${
+                    datavowPurposes[item.key] ? 'right-0.5' : 'left-0.5'
+                  }`}></span>
+                </button>
+              </div>
+            ))}
+          </div>
+
+          {/* Data Subject Rights (DPDP Act) */}
+          <div className="flex flex-col gap-4 pt-4 border-t border-outline-variant/20">
+            <div>
+              <span className="text-xs font-bold text-outline uppercase tracking-wider block">Data Subject Rights (DPDP Act)</span>
+              <span className="text-[11px] text-on-surface-variant">Request your complete personal data archive or permanent erasure.</span>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <button
+                type="button"
+                onClick={handleRequestExport}
+                className="p-4 rounded-xl bg-surface-container-low border border-outline-variant/20 hover:bg-surface-container text-left cursor-pointer transition-colors"
+              >
+                <div className="flex items-center gap-2 mb-1">
+                  <span className="material-symbols-outlined text-primary text-[20px]">download</span>
+                  <span className="text-sm font-bold text-on-surface">Download My Data</span>
+                </div>
+                <p className="text-xs text-on-surface-variant">
+                  Generate an encrypted ZIP archive containing all your pet profiles, routines, medical logs, and chats.
+                </p>
+              </button>
+
+              <button
+                type="button"
+                onClick={handleRequestErasure}
+                className="p-4 rounded-xl bg-surface-container-low border border-error-container/30 hover:bg-error-container/10 text-left cursor-pointer transition-colors"
+              >
+                <div className="flex items-center gap-2 mb-1">
+                  <span className="material-symbols-outlined text-error text-[20px]">delete_forever</span>
+                  <span className="text-sm font-bold text-error">Delete My Account</span>
+                </div>
+                <p className="text-xs text-on-surface-variant">
+                  Permanently erase your account, pet records, and history under India DPDP Act right to erasure.
+                </p>
+              </button>
+            </div>
+
+            {/* Rights Requests History */}
+            {rightsRequests.length > 0 && (
+              <div className="mt-2 flex flex-col gap-2">
+                <span className="text-xs font-bold text-on-surface">Active &amp; Past Requests:</span>
+                {rightsRequests.map(req => (
+                  <div key={req.id || req.requestId} className="p-3 rounded-xl bg-surface-container text-xs flex items-center justify-between">
+                    <div>
+                      <span className="font-bold text-on-surface uppercase">{req.kind || req.action}</span>
+                      <span className="text-on-surface-variant ml-2">ID: {req.id || req.requestId}</span>
+                    </div>
+                    <span className={`px-2 py-0.5 rounded text-[11px] font-bold ${
+                      req.status === 'done' ? 'bg-primary-container text-on-surface' : 'bg-surface-variant text-outline'
+                    }`}>
+                      {req.status}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
         </section>
       )}
